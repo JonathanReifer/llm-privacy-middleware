@@ -1,0 +1,14 @@
+{
+  "name": "llm-privacy-middleware",
+  "version": "0.1.0",
+  "description": "PII and secret guard for LLM interactions via Claude Code hooks",
+  "module": "src/index.ts",
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "review": "bun src/cli/review.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}
