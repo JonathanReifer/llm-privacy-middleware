@@ -60,6 +60,40 @@ cd llm-privacy-middleware
 bun install
 ```
 
+## Adding Security Modules
+
+The middleware uses a module pipeline — additional scanners register into it without
+modifying the hook scripts. Two modules are available:
+
+- **`LlmProtectionHookModule`** — MITRE ATLAS injection, adversarial input, tool abuse, and
+  data leakage detection (from `llm_prompt_protection`)
+- **`SupplyChainHookModule`** — package install interception with typosquatting and malicious
+  package detection (from `supply-guard-hook`)
+
+Create a `pipeline.ts` file alongside the hook scripts that registers both:
+
+```typescript
+// src/hooks/pipeline.ts  (create this file on your machine — not committed to the repo)
+import { createDefaultHookPipeline } from "../modules/index.js";
+import { LlmProtectionHookModule } from "../../llm_prompt_protection/src/adapters/hook-module.js";
+import { SupplyChainHookModule } from "../../supply-guard-hook/src/modules/index.js";
+
+export function createFullPipeline() {
+  const pipeline = createDefaultHookPipeline();
+  pipeline.register(new LlmProtectionHookModule());   // ATLAS detection
+  pipeline.register(new SupplyChainHookModule());      // supply chain
+  return pipeline;
+}
+```
+
+Then replace `createDefaultHookPipeline()` with `createFullPipeline()` in each of the three
+hook scripts. Module execution order follows registration order; worst-wins aggregation
+(`block > ask > allow`) applies across all modules. If a module throws, its result is
+`{ decision: "allow", degraded: true }` — other modules continue unaffected.
+
+See [llm_prompt_protection/QUICKSTART.md](../llm_prompt_protection/QUICKSTART.md) for full
+step-by-step installation across all four projects.
+
 ## Environment Variables
 
 Generate your keys once — **never regenerate `LLM_PRIVACY_HMAC_KEY`** after the vault has entries (it breaks token determinism).
